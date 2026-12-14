@@ -801,6 +801,10 @@ const googleForm = /* google form */ "https://script.google.com/macros/s/AKfycbw
 const googleCollection = Boolean(googleForm) && !serverMode;
 let lastGoogleRequest;
 
+function isGoogleScriptOrigin(origin) {
+  return /^https:\/\/(?:script\.google\.com|(?:[a-z0-9-]+[.-])?script\.googleusercontent\.com)$/.test(origin);
+}
+
 function sendToGoogleForm(entry) {
   const payload = JSON.stringify({
     dream: entry.dream, category: entry.category, employee: entry.employee ? 'Да' : 'Нет',
@@ -838,7 +842,7 @@ function sendToGoogleForm(entry) {
       }
     }
     function confirm(event) {
-      if (!/^https:\/\/(?:script\.google\.com|(?:[a-z0-9-]+[.-])?script\.googleusercontent\.com)$/.test(event.origin)) return;
+      if (!isGoogleScriptOrigin(event.origin)) return;
       const data = event.data;
       if (data?.type !== 'mla-dream-result' || data.id !== id) return;
       finish(data.ok === true ? null : new Error('Google Forms rejected the response.'));
@@ -849,6 +853,35 @@ function sendToGoogleForm(entry) {
     form.submit();
   });
 }
+function loadGooglePublished() {
+  return new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    const iframe = document.createElement('iframe');
+    iframe.title = 'Опубликованные мечты';
+    iframe.hidden = true;
+    const endpoint = new URL(googleForm);
+    endpoint.searchParams.set('view', 'published');
+    endpoint.searchParams.set('id', id);
+    function finish(error, dreams) {
+      clearTimeout(timeout);
+      window.removeEventListener('message', receive);
+      iframe.remove();
+      if (error) reject(error);
+      else resolve(dreams);
+    }
+    function receive(event) {
+      if (!isGoogleScriptOrigin(event.origin)) return;
+      const data = event.data;
+      if (data?.type !== 'mla-published-dreams' || data.id !== id || !Array.isArray(data.dreams)) return;
+      finish(null, data.dreams);
+    }
+    const timeout = setTimeout(() => finish(new Error('Публикации недоступны.')), 25000);
+    window.addEventListener('message', receive);
+    iframe.src = endpoint.href;
+    document.body.append(iframe);
+  });
+}
+
 const moderatorMode = /* moderator mode */ false;
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -1479,7 +1512,7 @@ async function initializeModeratorEntry() {
 
 async function refreshPublished() {
   try {
-    publishedDreams = await api('/api/dreams');
+    publishedDreams = await (googleCollection ? loadGooglePublished() : api('/api/dreams'));
     renderFeed();
     drawMarkers();
   } catch {
@@ -1506,6 +1539,7 @@ if (googleCollection) {
   $('form-delivery-note').textContent = 'МЛА+ прочитает мечту перед публикацией на карте.';
   $('dream-stream').querySelector('.stream-footer').textContent = 'На карте и в ленте появятся мечты, одобренные МЛА+.';
   renderFeed();
+  refreshPublished();
 } else if (serverMode) {
   $('form-delivery-note').textContent = 'Модератор сначала прочитает мечту. Одобренные мечты появятся на карте.';
   $('admin-modal').querySelector('h3').textContent = 'Кабинет модератора';
