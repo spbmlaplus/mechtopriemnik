@@ -173,7 +173,7 @@
   color: #fff;
   font: 400 23px/1.15 "Ura Bum Bum", Arial, sans-serif;
   text-wrap: pretty;
-  text-shadow: 0 1px 2px #6c0c39, 0 2px 7px #9d1147;
+  text-shadow: none;
   pointer-events: none;
 }
 .star-note:empty { visibility: hidden; }
@@ -390,7 +390,7 @@
 .map-area { height: 100vh; height: 100svh; min-height: 420px; background: #fff; }
 .map-controls { top: 17px; }
 .map-gesture-exit {
-  position: absolute; z-index: 6; left: 12px; bottom: 114px;
+  position: absolute; z-index: 7; left: 12px; top: 12px;
   min-height: 40px; padding: 7px 12px; border: 1px solid #a60945; border-radius: 22px;
   color: #74173e; background: #fff8fc; font-size: 12px; font-weight: 800;
 }
@@ -544,15 +544,14 @@
 .city-dreams[hidden] { display: none; }
 .city-dreams-title { margin: 0 0 7px; color: #8e143e; font-size: 11px; font-weight: 800; }
 .city-dream { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-height: 42px; padding: 4px 6px; border: 0; border-radius: 9px; background: transparent; color: #74173e; text-align: left; font-size: 12px; font-weight: 700; line-height: 1.4; }
-.city-dream:hover, .city-dream.active { background: #ffe3ef; }
+.city-dream:hover, .city-dream:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
 .city-dream .support-star { flex: none; width: 22px; height: 22px; }
 .city-dream-author { display: block; margin: 5px 0 9px 36px; color: #8e6374; font-size: 10px; }
 .city-dreams .popup-support { margin: 0 0 2px 36px; }
 @media (prefers-reduced-motion: no-preference) {
-  .city-dreams.flash { animation: city-dream-flash 7s ease-in-out both; }
-  .city-dreams.flash:is(:hover, :focus-within) { animation: none; opacity: 1; }
+  .city-dreams.flash { animation: city-dream-in .3s ease-out both; }
 }
-@keyframes city-dream-flash { 0% { opacity: 0; transform: translateY(8px); } 8%, 86% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-5px); } }
+@keyframes city-dream-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 .site-footer :is(#admin-btn, .moderator-link) {
   color: #83365a;
   font-size: 11px;
@@ -997,7 +996,7 @@ if (!supportIdentity.voterId) {
 }
 const supportedDreamIds = new Set(Array.isArray(supportIdentity.dreamIds) ? supportIdentity.dreamIds : []);
 const supportCount = dream => Math.max(0, Number(dream.supportCount ?? (!googleCollection && !serverMode ? supportIdentity.counts?.[dream.id] : 0)) || 0);
-const supportScale = dream => (1 + Math.min(supportCount(dream), 25) * .018).toFixed(3);
+const supportScale = dream => (1 + Math.min(Math.floor(supportCount(dream) / 3), 6) * .1).toFixed(2);
 const supportLabel = dream => `Поддержали: ${supportCount(dream)} ${new Intl.PluralRules('ru').select(supportCount(dream)) === 'one' ? 'человек' : new Intl.PluralRules('ru').select(supportCount(dream)) === 'few' ? 'человека' : 'человек'}`;
 const supportStar = dream => `<span class="support-star" style="--support-scale:${supportScale(dream)}"><img src="${dreamStar(dream)}" alt=""></span>`;
 
@@ -1339,11 +1338,13 @@ function renderCityDreams(advance = false) {
     <span class="city-dream-author">${safe(dreamName(dream))}</span>${supportMarkup(dream, true)}`;
   panel.querySelector('.city-dream').onclick = () => { setActiveDream(dream); pauseAutomaticComments(); };
   panel.classList.remove('flash');
-  void panel.offsetWidth;
-  panel.classList.add('flash');
-  cityDreamTimer = setInterval(() => {
-    if (!document.hidden && !panel.matches(':hover, :focus-within')) renderCityDreams(true);
-  }, 7000);
+  if (dreams.length > 1) {
+    void panel.offsetWidth;
+    panel.classList.add('flash');
+    cityDreamTimer = setInterval(() => {
+      if (!document.hidden && !panel.matches(':hover, :focus-within')) renderCityDreams(true);
+    }, 7000);
+  }
 }
 
 function syncMarkers() {
