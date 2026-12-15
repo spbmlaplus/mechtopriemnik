@@ -540,13 +540,19 @@
 .bubble-support .support-star { width: 18px; height: 18px; }
 .popup-support { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 11px; font-weight: 800; }
 .popup-support .support-star { width: 19px; height: 19px; }
-.city-dreams { position: absolute; z-index: 6; left: 18px; bottom: 65px; width: min(320px, calc(100% - 36px)); max-height: 32%; overflow: auto; padding: 12px; border: 1px solid #edb6cd; border-radius: 16px; background: #fff8fc; box-shadow: 0 5px 28px #91103d1c; }
+.city-dreams { position: absolute; z-index: 6; left: 18px; bottom: 65px; width: min(320px, calc(100% - 36px)); padding: 12px; border: 1px solid #edb6cd; border-radius: 16px; background: #fff8fc; box-shadow: 0 5px 28px #91103d1c; }
 .city-dreams[hidden] { display: none; }
 .city-dreams-title { margin: 0 0 7px; color: #8e143e; font-size: 11px; font-weight: 800; }
-.city-dream { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 38px; padding: 4px 6px; border: 0; border-radius: 9px; background: transparent; color: #74173e; text-align: left; font-size: 11px; font-weight: 700; }
+.city-dream { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-height: 42px; padding: 4px 6px; border: 0; border-radius: 9px; background: transparent; color: #74173e; text-align: left; font-size: 12px; font-weight: 700; line-height: 1.4; }
 .city-dream:hover, .city-dream.active { background: #ffe3ef; }
 .city-dream .support-star { flex: none; width: 22px; height: 22px; }
-.city-dream span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.city-dream-author { display: block; margin: 5px 0 9px 36px; color: #8e6374; font-size: 10px; }
+.city-dreams .popup-support { margin: 0 0 2px 36px; }
+@media (prefers-reduced-motion: no-preference) {
+  .city-dreams.flash { animation: city-dream-flash 7s ease-in-out both; }
+  .city-dreams.flash:is(:hover, :focus-within) { animation: none; opacity: 1; }
+}
+@keyframes city-dream-flash { 0% { opacity: 0; transform: translateY(8px); } 8%, 86% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-5px); } }
 .site-footer :is(#admin-btn, .moderator-link) {
   color: #83365a;
   font-size: 11px;
@@ -968,6 +974,20 @@ let placeDreams = [];
 const cardsById = new Map();
 let selected = null, mode = 'place', map = null, chosenMarker = null;
 let mapStartup, popup, activeDreamId, mapInView = false, feedInView = false, nextAutoAt = 0;
+let cityDreamIndex = 0, cityDreamTimer;
+const anonymousNames = [
+  'Мечтающий петербуржец', 'Любознательный житель', 'Невский мечтатель',
+  'Собиратель городских идей', 'Тайный любитель мостов', 'Исследователь дворов',
+  'Друг трамваев', 'Охотник за уютными местами', 'Наблюдатель белых ночей',
+  'Хранитель городских историй', 'Романтик с набережной', 'Искатель зелёных улиц'
+];
+function dreamName(dream) {
+  const name = String(dream.name || '').trim();
+  if (name && name !== 'Без имени') return name;
+  let hash = 2166136261;
+  for (const char of String(dream.id)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  return anonymousNames[hash % anonymousNames.length];
+}
 const supportStorageKey = 'mla_dream_support_v1';
 let supportIdentity = {};
 try { supportIdentity = JSON.parse(localStorage.getItem(supportStorageKey) || '{}') || {}; } catch {}
@@ -1281,7 +1301,7 @@ function showDreamComment(dream, automatic = false) {
   }).setLngLat(dream.type === 'place' ? [dream.lng, dream.lat] : map.getCenter()).setHTML(
     `<div class="popup-label">${safe(dream.category)}${dream.type === 'city' ? ' · Обо всём городе' : ''}</div>
       <div class="popup-text">«${safe(dream.dream)}»</div>
-      <div class="popup-author">${safe(dream.name)}</div>
+      <div class="popup-author">${safe(dreamName(dream))}</div>
       ${supportMarkup(dream, true)}`
   ).addTo(map);
   if (automatic) {
@@ -1305,19 +1325,25 @@ function drawMarkers() {
   syncMarkers();
 }
 
-function renderCityDreams() {
+function renderCityDreams(advance = false) {
   const panel = $('city-dreams');
   const dreams = allDreams().filter(dream => dream.type !== 'place' || !Number.isFinite(dream.lng) || !Number.isFinite(dream.lat));
   panel.hidden = !dreams.length;
-  panel.innerHTML = dreams.length ? `<p class="city-dreams-title">Мечты обо всём городе · ${dreams.length}</p>` + dreams.map(dream =>
-    `<button class="city-dream${dream.id === activeDreamId ? ' active' : ''}" type="button" data-id="${safe(dream.id)}" aria-label="Открыть мечту: ${safe(dream.dream)}">${supportStar(dream)}<span>${safe(dream.dream)}</span></button>`
-  ).join('') : '';
-  panel.querySelectorAll('.city-dream').forEach(button => {
-    button.onclick = () => {
-      const dream = dreams.find(item => String(item.id) === button.dataset.id);
-      if (dream) showDreamComment(dream);
-    };
-  });
+  clearInterval(cityDreamTimer);
+  if (!dreams.length) { panel.innerHTML = ''; return; }
+  if (advance) cityDreamIndex++;
+  cityDreamIndex %= dreams.length;
+  const dream = dreams[cityDreamIndex];
+  panel.innerHTML = `<p class="city-dreams-title">Мечта обо всём городе${dreams.length > 1 ? ` · ${cityDreamIndex + 1}/${dreams.length}` : ''}</p>
+    <button class="city-dream${dream.id === activeDreamId ? ' active' : ''}" type="button" data-id="${safe(dream.id)}" aria-label="Открыть мечту: ${safe(dream.dream)}">${supportStar(dream)}<span>«${safe(dream.dream)}»</span></button>
+    <span class="city-dream-author">${safe(dreamName(dream))}</span>${supportMarkup(dream, true)}`;
+  panel.querySelector('.city-dream').onclick = () => { setActiveDream(dream); pauseAutomaticComments(); };
+  panel.classList.remove('flash');
+  void panel.offsetWidth;
+  panel.classList.add('flash');
+  cityDreamTimer = setInterval(() => {
+    if (!document.hidden && !panel.matches(':hover, :focus-within')) renderCityDreams(true);
+  }, 7000);
 }
 
 function syncMarkers() {
@@ -1510,7 +1536,9 @@ async function focusDream(dream) {
   setActiveDream(dream);
   if (!await goMap() || activeDreamId !== dream.id) return;
   if (dream.type !== 'place') {
-    showDreamComment(dream);
+    const cityDreams = allDreams().filter(item => item.type !== 'place' || !Number.isFinite(item.lng) || !Number.isFinite(item.lat));
+    cityDreamIndex = Math.max(0, cityDreams.findIndex(item => item.id === dream.id));
+    renderCityDreams();
     return;
   }
   const sidebarOffset = innerWidth > 850 ? -document.querySelector('.sidebar').offsetWidth / 2 : 0;
@@ -1534,7 +1562,7 @@ function renderFeed() {
     <button type="button" class="dream-bubble" data-id="${safe(dream.id)}" aria-pressed="false">
       <span class="bubble-type"><img src="${dreamStar(dream)}" alt="">Мечта о городе</span>
       <div class="bubble-quote">«${safe(dream.dream)}»</div>
-      <span class="bubble-name">${safe(dream.name)}${dream.type === 'city' ? ' · без привязки к месту' : ''}</span>
+      <span class="bubble-name">${safe(dreamName(dream))}${dream.type === 'city' ? ' · без привязки к месту' : ''}</span>
       <span class="bubble-support">${supportStar(dream)} ${supportLabel(dream)}</span>
     </button>
   `).join('');
