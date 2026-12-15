@@ -446,6 +446,7 @@
 .map-star::before {
   content: ""; position: absolute; inset: -5px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, #ff86bd6b, #f8a0c92b 42%, transparent 70%);
+  transform: scale(var(--support-scale, 1)); transition: transform .35s ease;
 }
 .map-star img { position: relative; width: 30px; height: 30px; object-fit: contain; pointer-events: none; transform: scale(var(--support-scale, 1)); transition: transform .35s ease; }
 .map-star.active { background: #fce0ecbd; outline: 2px solid #d41254; }
@@ -1056,7 +1057,7 @@ if (!supportIdentity.voterId) {
 }
 const supportedDreamIds = new Set(Array.isArray(supportIdentity.dreamIds) ? supportIdentity.dreamIds : []);
 const supportCount = dream => Math.max(0, Number(dream.supportCount ?? (!googleCollection && !serverMode ? supportIdentity.counts?.[dream.id] : 0)) || 0);
-const supportScale = dream => (1 + Math.sqrt(supportCount(dream)) * .09).toFixed(3);
+const supportScale = dream => (1 + Math.log1p(supportCount(dream)) * .35).toFixed(3);
 const supportLabel = dream => `Поддержали: ${supportCount(dream)} ${new Intl.PluralRules('ru').select(supportCount(dream)) === 'one' ? 'человек' : new Intl.PluralRules('ru').select(supportCount(dream)) === 'few' ? 'человека' : 'человек'}`;
 const supportStar = dream => `<span class="support-star" style="--support-scale:${supportScale(dream)}"><img src="${dreamStar(dream)}" alt=""></span>`;
 
