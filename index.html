@@ -569,6 +569,8 @@
 .map-mobile-footer { display: none; }
 @media (max-width: 850px) { .map-mobile-footer { display: grid; } }
 @media (max-width: 850px) {
+  html, body { width: 100%; overflow-x: hidden; }
+  .map-screen, .workspace, .map-area, .map-mobile-footer { max-width: 100%; min-width: 0; }
   #map, #map canvas { touch-action: pan-y !important; }
   .mobile-dream-detail { position: relative; padding: 18px 44px 16px 18px; border: 1px solid #edb6cd; border-radius: 16px; background: #fff; color: #74173e; box-shadow: 0 5px 28px #91103d1c; }
   .mobile-dream-detail[hidden] { display: none; }
@@ -1010,6 +1012,7 @@ function placeMapExtras() {
   const city = $('city-dreams');
   const hint = $('map-hint');
   if (mobile) {
+    popup?.remove();
     footer.prepend(city);
     tools.append(hint);
   } else {
@@ -1263,6 +1266,9 @@ function initMap(style) {
     setPoint();
     $('map-hint').classList.remove('pick');
     $('map-hint').textContent = 'Место выбрано. Теперь опиши свою мечту в форме.';
+    if (mobileMapLayout.matches) {
+      $('dream-form').scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start', inline: 'nearest' });
+    }
   });
   map.on('movestart', event => { if (event.originalEvent) pauseAutomaticComments(); });
   map.on('moveend', syncMarkers);
