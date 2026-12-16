@@ -571,7 +571,6 @@
 @media (max-width: 850px) {
   html, body { width: 100%; overflow-x: hidden; }
   .map-screen, .workspace, .map-area, .map-mobile-footer { max-width: 100%; min-width: 0; }
-  #map, #map canvas { touch-action: pan-y !important; }
   .mobile-dream-detail { position: relative; padding: 18px 44px 16px 18px; border: 1px solid #edb6cd; border-radius: 16px; background: #fff; color: #74173e; box-shadow: 0 5px 28px #91103d1c; }
   .mobile-dream-detail[hidden] { display: none; }
   .mobile-dream-detail .popup-text { font-size: 14px; }
@@ -1025,7 +1024,8 @@ function placeMapExtras() {
 function setMobileMapInteraction() {
   if (mobileMapLayout.matches) {
     map.dragPan.disable();
-    map.touchZoomRotate.disable();
+    map.touchZoomRotate.enable();
+    map.touchZoomRotate.disableRotation();
     map.doubleClickZoom.disable();
   } else {
     map.dragPan.enable();
