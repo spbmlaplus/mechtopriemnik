@@ -558,6 +558,8 @@
   .mobile-zoom { display: flex; flex: none; gap: 4px; }
   .mobile-map-help { margin: 0; color: #74173e; font-size: 12px; font-weight: 750; line-height: 1.45; }
   .mobile-zoom button { width: 44px; height: 44px; border: 1px solid #edb6cd; border-radius: 10px; background: #fff; color: #74173e; font-size: 25px; font-weight: 700; }
+  .mobile-explore-toggle { position: absolute; z-index: 8; top: 12px; right: 12px; min-height: 44px; padding: 8px 13px; border: 1px solid #edb6cd; border-radius: 22px; background: #fff8fc; color: #74173e; font-size: 11px; font-weight: 800; box-shadow: 0 5px 18px #91103d25; }
+  .map-area.exploring #map, .map-area.exploring #map canvas { touch-action: none !important; }
   .map-area .maplibregl-ctrl-bottom-left .maplibregl-ctrl-zoom-in, .map-area .maplibregl-ctrl-bottom-left .maplibregl-ctrl-zoom-out { display: none; }
   .city-dreams-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 0 4px; border: 0; background: transparent; color: #8e143e; text-align: left; font-size: 12px; font-weight: 800; }
   .city-dreams-toggle::before { content: ''; position: absolute; top: 5px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 4px; background: #db9bb4; }
@@ -577,6 +579,8 @@
   .mobile-dream-detail .popup-text { font-size: 14px; }
   .mobile-dream-close { position: absolute; top: 8px; right: 9px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #fff1f8; color: #a60945; font-size: 22px; }
 }
+.mobile-explore-toggle { display: none; }
+@media (max-width: 850px) { .mobile-explore-toggle { display: block; } }
 @media (prefers-reduced-motion: no-preference) {
   .city-dreams.flash { animation: city-dream-in .3s ease-out both; }
 }
@@ -690,6 +694,7 @@
   <div class="workspace">
     <div class="map-area">
       <div aria-label="Карта мечт о Петербурге" id="map"></div>
+      <button class="mobile-explore-toggle" id="mobile-explore-toggle" type="button" aria-pressed="false">Двигать карту</button>
       <div class="city-dreams" id="city-dreams" aria-label="Мечты обо всём городе" hidden></div>
       <div class="map-hint" id="map-hint" role="status">Нажми на карту, чтобы выбрать место своей мечты</div>
       <button id="map-gesture-exit" class="map-gesture-exit" type="button" hidden>Вернуть прокрутку страницы</button>
@@ -1004,6 +1009,16 @@ const cardsById = new Map();
 let selected = null, mode = 'place', map = null, chosenMarker = null;
 let mapStartup, popup, activeDreamId, mapInView = false, feedInView = false, nextAutoAt = 0;
 const mobileMapLayout = window.matchMedia('(max-width: 850px)');
+let mobileExploreActive = false;
+function setMobileExplore(active) {
+  mobileExploreActive = active && mobileMapLayout.matches;
+  document.querySelector('.map-area').classList.toggle('exploring', mobileExploreActive);
+  const button = $('mobile-explore-toggle');
+  button.setAttribute('aria-pressed', String(mobileExploreActive));
+  button.textContent = mobileExploreActive ? 'Готово' : 'Двигать карту';
+  if (map) setMobileMapInteraction();
+}
+$('mobile-explore-toggle').onclick = () => setMobileExplore(!mobileExploreActive);
 function placeMapExtras() {
   const mobile = mobileMapLayout.matches;
   const area = document.querySelector('.map-area');
@@ -1016,6 +1031,7 @@ function placeMapExtras() {
     footer.insertBefore(city, tools);
     tools.append(hint);
   } else {
+    setMobileExplore(false);
     area.insertBefore(city, $('map-gesture-exit'));
     area.insertBefore(hint, $('map-gesture-exit'));
     $('mobile-dream-detail').hidden = true;
@@ -1028,10 +1044,14 @@ function setMobileMapInteraction() {
     map.touchZoomRotate.enable();
     map.touchZoomRotate.disableRotation();
     map.doubleClickZoom.enable();
+    if (mobileExploreActive) map.cooperativeGestures.disable();
+    else map.cooperativeGestures.enable();
   } else {
     map.dragPan.enable();
     map.touchZoomRotate.enable();
     map.doubleClickZoom.enable();
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) map.cooperativeGestures.disable();
+    else map.cooperativeGestures.enable();
   }
 }
 mobileMapLayout.addEventListener('change', placeMapExtras);
@@ -1268,6 +1288,7 @@ function initMap(style) {
     $('map-hint').classList.remove('pick');
     $('map-hint').textContent = 'Место выбрано. Теперь опиши свою мечту в форме.';
     if (mobileMapLayout.matches) {
+      setMobileExplore(false);
       $('dream-form').scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start', inline: 'nearest' });
     }
   });
@@ -1369,6 +1390,7 @@ function showDreamComment(dream, automatic = false) {
   popup?.remove();
   if (mobileMapLayout.matches) {
     if (automatic) return;
+    setMobileExplore(false);
     const detail = $('mobile-dream-detail');
     detail.dataset.dreamId = String(dream.id);
     detail.innerHTML = `<button class="mobile-dream-close" type="button" aria-label="Закрыть мечту">×</button>
