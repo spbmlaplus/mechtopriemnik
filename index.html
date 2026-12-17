@@ -378,12 +378,14 @@
 }
 .workspace {
   position: relative;
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
   min-height: 0;
   height: auto;
   border: 0;
 }
-.map-area { height: 100vh; height: 100svh; min-height: 420px; background: #fff; }
+.map-area { grid-area: 1 / 1; height: auto; min-height: 100svh; background: #fff; }
 .map-controls { top: 17px; }
 .map-gesture-exit {
   position: absolute; z-index: 7; left: 12px; top: 12px;
@@ -392,16 +394,19 @@
 }
 .map-gesture-exit[hidden] { display: none; }
 .sidebar {
-  position: absolute;
+  grid-area: 1 / 1;
+  position: relative;
   z-index: 6;
-  inset: 18px 18px 53px auto;
+  inset: auto;
+  justify-self: end;
+  align-self: start;
+  margin: 18px 18px 53px;
   width: clamp(295px, 25vw, 345px);
   border: 1px solid #edb6cd;
   border-radius: 24px;
   background: linear-gradient(#fff7fb, #ffe3ef);
   box-shadow: 0 5px 28px #91103d1c;
-  max-height: calc(100svh - 71px);
-  overflow-y: auto;
+  overflow: visible;
 }
 .sidebar h3 { color: #e2195b; font-size: clamp(30px, 3vw, 44px); text-transform: uppercase; text-wrap: balance; }
 .sidebar .submit { font: 400 21px/1.15 "Ura Bum Bum", Arial, sans-serif; }
@@ -622,7 +627,9 @@
 @keyframes map-comment-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 850px) {
   .map-header h2 { font-size: clamp(24px, 6.5vw, 42px); }
-  .sidebar { position: static; width: auto; max-height: none; overflow: visible; border: 0; border-radius: 0; }
+  .workspace { display: block; }
+  .map-area { height: 100svh; min-height: 420px; }
+  .sidebar { position: static; width: auto; margin: 0; overflow: visible; border: 0; border-radius: 0; }
   .map-status { top: 111px; left: 12px; }
 }
 html, body { max-width: 100%; overflow-x: clip; }
