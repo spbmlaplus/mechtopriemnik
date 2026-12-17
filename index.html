@@ -525,6 +525,7 @@
   flex: 0 0 calc((100% - 36px) / 3);
   min-width: 0;
   max-width: none;
+  height: 365px;
   background: var(--card-bg);
   border: 3px solid var(--card-line);
   border-radius: 34px 42px 32px 43px / 30px 37px 34px 39px;
@@ -541,6 +542,12 @@
   padding: 5px 8px; border-radius: 20px; background: #fbe1ee; color: #8e143e;
 }
 .bubble-type img { width: 13px; height: 13px; object-fit: contain; }
+.dream-bubble .bubble-quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  overflow: hidden;
+}
 .dream-bubble .bubble-name { margin-top: auto; }
 .dream-bubble .bubble-support { margin-top: 7px; }
 .dream-bubble.active { --card-bg: #fff1f8; --card-line: #bf1451; box-shadow: 0 5px 22px #bb22513d; }
