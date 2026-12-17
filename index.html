@@ -369,7 +369,7 @@
   position: relative;
   margin: 0;
   padding: clamp(22px, 4vw, 52px) clamp(14px, 4vw, 66px);
-  background: linear-gradient(#fff6fa, #f5bad2);
+  background: linear-gradient(#f9e6ee, #fff);
   color: #e2195b;
 }
 .map-header h2, .sidebar h3, .dream-stream h2 {
@@ -475,15 +475,18 @@
 .dream-map-popup .popup-author { color: #745964; }
 .dream-map-popup .maplibregl-popup-close-button { top: 8px; right: 9px; width: 26px; height: 26px; border-radius: 50%; color: #a60945; font-size: 20px; }
 .dream-map-popup .maplibregl-popup-close-button:focus-visible { outline: 2px solid #a60945; }
-.dream-stream { background: linear-gradient(#f5bad2, #fff2f8); border: 0; padding: clamp(30px, 5vw, 74px) clamp(16px, 5vw, 92px); width: 100%; min-width: 0; box-sizing: border-box; }
+.dream-stream { background: linear-gradient(#fff6fa 0%, #fbeaf1 32%, #f6d7e4 68%, #f9e6ee 100%); border: 0; padding: clamp(30px, 5vw, 74px) clamp(16px, 5vw, 92px); width: 100%; min-width: 0; box-sizing: border-box; }
 .dream-stream h2 { color: #e2195b; margin: 0; text-wrap: balance; }
-.dream-stream-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.dream-stream-controls { display: flex; gap: 8px; }
+.dream-stream-header { display: grid; justify-items: center; gap: 12px; }
+.dream-stream-header h2 { justify-self: start; }
+.dream-stream-controls { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .dream-stream-position { align-self: center; min-width: 5ch; color: #901843; font-size: 13px; text-align: center; white-space: nowrap; }
 .dream-stream-controls button {
-  width: 44px; height: 44px; border: 1px solid #a60945;
-  border-radius: 50%; background: #fff8fc; color: #a60945; font: 800 24px/1 Arial, sans-serif;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid #a60945;
+  border-radius: 50%; background: #fff8fc; color: #a60945;
 }
+.dream-stream-controls button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.dream-stream-controls button:is(:hover, :focus-visible) { background: #fbe1ee; }
 .dream-bubbles { padding: 23px 4px 30px; gap: 18px; scroll-padding-inline: 4px; overscroll-behavior-inline: contain; scrollbar-width: none; }
 .dream-bubbles::-webkit-scrollbar { display: none; }
 .submit-row { display: flex; align-items: center; gap: 10px; margin-top: 21px; }
@@ -514,33 +517,46 @@
   67% { transform: rotate(6deg) scale(1.04); }
 }
 .dream-bubble {
-  --card-bg: #fff8fc;
-  --card-line: #efbed3;
+  --card-bg: #fffafd;
+  --card-line: #e2195b;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   flex: 0 0 calc((100% - 36px) / 3);
   min-width: 0;
   max-width: none;
   background: var(--card-bg);
-  border: 1px solid var(--card-line);
+  border: 3px solid var(--card-line);
+  border-radius: 34px 42px 32px 43px / 30px 37px 34px 39px;
   animation: none;
 }
 .dream-bubble:hover { transform: none; }
 .dream-bubble:before { display: none; }
 .dream-bubble::after {
-  content: ""; position: absolute; width: 14px; height: 14px; bottom: -8px; left: 33px;
-  background: var(--card-bg); border: solid var(--card-line); border-width: 0 1px 1px 0; transform: rotate(45deg);
+  content: ""; position: absolute; width: 19px; height: 19px; bottom: -11px; left: 37px;
+  background: var(--card-bg); border: solid var(--card-line); border-width: 0 3px 3px 0; transform: rotate(45deg);
 }
 .dream-bubble .bubble-type, .dream-bubble.team .bubble-type {
   display: inline-flex; align-items: center; gap: .55em;
   padding: 5px 8px; border-radius: 20px; background: #fbe1ee; color: #8e143e;
 }
 .bubble-type img { width: 13px; height: 13px; object-fit: contain; }
+.dream-bubble .bubble-name { margin-top: auto; }
+.dream-bubble .bubble-support { margin-top: 7px; }
 .dream-bubble.active { --card-bg: #fff1f8; --card-line: #bf1451; box-shadow: 0 5px 22px #bb22513d; }
 .dream-bubble .bubble-quote, .dream-map-popup .popup-text { overflow-wrap: anywhere; text-wrap: pretty; }
 .dream-on-map {
-  min-height: 44px; padding: 7px 16px; border: 1px solid #c31a54; border-radius: 24px;
+  min-height: 44px; margin-top: 18px; padding: 7px 16px; border: 1px solid #c31a54; border-radius: 24px;
   background: #fff8fc; color: #9d1147; font-size: 13px; font-weight: 800;
 }
 .dream-on-map[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .dream-on-map:not([hidden]) { animation: dream-map-invite 2.7s ease-in-out infinite; }
+}
+@keyframes dream-map-invite {
+  0%, 100% { box-shadow: 0 0 0 0 #e2195b30; transform: scale(1); }
+  50% { box-shadow: 0 0 0 8px #e2195b00; transform: scale(1.035); }
+}
 .dream-support { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 2px 0 14px; color: #8e143e; font-size: 13px; font-weight: 750; }
 .dream-support[hidden] { display: none; }
 .support-star { display: inline-block; width: 27px; height: 27px; vertical-align: middle; transform: scale(var(--support-scale, 1)); transition: transform .35s ease; filter: drop-shadow(0 0 5px #e2195b77); }
@@ -718,9 +734,9 @@ html, body { max-width: 100%; overflow-x: clip; }
   <div class="dream-stream-header">
     <h2 id="stream-title">Мечты о городе</h2>
     <div class="dream-stream-controls" aria-label="Перелистывание мечтаний">
-      <button id="dream-prev" type="button" aria-label="Предыдущая мечта">←</button>
+      <button id="dream-prev" type="button" aria-label="Предыдущая мечта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
       <span class="dream-stream-position" id="dream-position" aria-label="Номер выбранной мечты"></span>
-      <button id="dream-next" type="button" aria-label="Следующая мечта">→</button>
+      <button id="dream-next" type="button" aria-label="Следующая мечта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
     </div>
   </div>
   <div class="dream-bubbles" id="bubble-feed"></div>
