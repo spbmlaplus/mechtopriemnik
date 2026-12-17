@@ -447,6 +447,9 @@
   transform: scale(var(--support-scale, 1)); transition: transform .35s ease;
 }
 .map-star img { position: relative; width: 30px; height: 30px; object-fit: contain; pointer-events: none; transform: scale(var(--support-scale, 1)); transition: transform .35s ease; }
+.map-star img { width: 22px; height: 22px; }
+.map-star.citywide img { filter: drop-shadow(0 1px 2px #963858aa); }
+.map-star.citywide::before { background: radial-gradient(circle, #e2195b55, #f6bfd644 43%, transparent 70%); }
 .map-star.active { background: #fce0ecbd; outline: 2px solid #d41254; }
 .map-star:focus-visible { outline: 2px solid #8b1040; outline-offset: 2px; }
 .map-pick { width: 16px; height: 16px; border: 3px solid #a60945; border-radius: 50%; background: #fff; }
@@ -556,8 +559,8 @@
 .city-dream { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 58px; padding: 4px 0; border: 0; border-radius: 9px; background: transparent; color: #74173e; text-align: left; font-size: 15px; font-weight: 700; line-height: 1.45; }
 .city-dream:hover, .city-dream:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
 .city-dream .support-star { flex: none; width: 22px; height: 22px; }
-.city-dream .support-star { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e2195b; }
-.city-dream .support-star img { width: 24px; height: 24px; filter: brightness(0) invert(1); }
+.city-dream .support-star { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: transparent; }
+.city-dream .support-star img { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px #96385888); }
 .city-dream-author { display: block; margin: 5px 0 9px 36px; color: #8e6374; font-size: 12px; }
 .city-dreams .popup-support { margin: 0 0 2px 36px; }
 .city-dreams-toggle { display: none; }
@@ -1023,6 +1026,8 @@ const allDreams = () => serverMode || googleCollection ? publishedDreams : [
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const markers = new Map();
 let placeDreams = [];
+let bayDreams = [];
+const bayDreamLocations = new Map();
 const cardsById = new Map();
 let selected = null, mode = 'place', map = null, chosenMarker = null;
 let mapStartup, popup, activeDreamId, mapInView = false, feedInView = false, nextAutoAt = 0;
@@ -1116,7 +1121,7 @@ if (!supportIdentity.voterId) {
 }
 const supportedDreamIds = new Set(Array.isArray(supportIdentity.dreamIds) ? supportIdentity.dreamIds : []);
 const supportCount = dream => Math.max(0, Number(dream.supportCount ?? (!googleCollection && !serverMode ? supportIdentity.counts?.[dream.id] : 0)) || 0);
-const supportScale = dream => (1 + Math.log1p(supportCount(dream)) * .35).toFixed(3);
+const supportScale = dream => (1 + Math.min(5, Math.floor(supportCount(dream) / 3)) * .12).toFixed(3);
 const supportLabel = dream => `Поддержали: ${supportCount(dream)} ${new Intl.PluralRules('ru').select(supportCount(dream)) === 'one' ? 'человек' : new Intl.PluralRules('ru').select(supportCount(dream)) === 'few' ? 'человека' : 'человек'}`;
 const supportStar = dream => `<span class="support-star" style="--support-scale:${supportScale(dream)}"><img src="${dreamStar(dream)}" alt=""></span>`;
 
@@ -1305,6 +1310,11 @@ function initMap(style) {
     cooperativeGestures: mobileMapLayout.matches || !pointer.matches,
     attributionControl: true
   });
+  map.fitBounds([[29.74, 59.86], [30.43, 60.05]], {
+    padding: { top: 30, bottom: 30, left: 30, right: mobileMapLayout.matches ? 30 : document.querySelector('.sidebar').offsetWidth + 30 },
+    duration: 0,
+    maxZoom: 11.2
+  });
   setMobileMapInteraction();
   enableWheelInMapSection(map, pointer);
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left');
@@ -1392,7 +1402,8 @@ function dreamStar(dream) {
     const radius = index % 2 ? 28 * innerRadius : 28;
     return `${(32 + Math.cos(angle) * radius).toFixed(2)},${(32 + Math.sin(angle) * radius).toFixed(2)}`;
   }).join(' ');
-  const icon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polygon fill="#e2195b" points="${vertices}"/></svg>`)}`;
+  const color = dream.type === 'city' ? '#eaa4c0' : '#e2195b';
+  const icon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polygon fill="${color}" points="${vertices}"/></svg>`)}`;
   dreamStarCache.set(id, icon);
   return icon;
 }
@@ -1441,7 +1452,7 @@ function showDreamComment(dream, automatic = false) {
   popup = new maplibregl.Popup({
     className: 'dream-map-popup', offset: 21, maxWidth: 'min(290px, calc(100vw - 56px))',
     focusAfterOpen: false
-  }).setLngLat(dream.type === 'place' ? [dream.lng, dream.lat] : map.getCenter()).setHTML(
+  }).setLngLat(dream.type === 'place' ? [dream.lng, dream.lat] : bayDreamLocations.get(dream.id) || map.getCenter()).setHTML(
     `<div class="popup-label">${safe(dream.category)}${dream.type === 'city' ? ' · Обо всём городе' : ''}</div>
       <div class="popup-text">«${safe(dream.dream)}»</div>
       <div class="popup-author">${safe(dreamName(dream))}</div>
@@ -1464,6 +1475,15 @@ function drawMarkers() {
   placeDreams = allDreams().filter(dream =>
     dream.type === 'place' && Number.isFinite(dream.lng) && Number.isFinite(dream.lat)
   );
+  bayDreams = allDreams().filter(dream => dream.type !== 'place' || !Number.isFinite(dream.lng) || !Number.isFinite(dream.lat));
+  bayDreamLocations.clear();
+  const columns = Math.ceil(bayDreams.length / 3);
+  bayDreams.forEach((dream, index) => {
+    const row = Math.floor(index / columns);
+    const column = index % columns;
+    const fraction = columns === 1 ? .5 : column / (columns - 1);
+    bayDreamLocations.set(dream.id, [29.83 + .33 * fraction + [0, .015, -.01][row], [59.970, 59.949, 59.929][row]]);
+  });
   renderCityDreams();
   syncMarkers();
 }
@@ -1517,21 +1537,24 @@ function syncMarkers() {
   const longitudePadding = (bounds.getEast() - bounds.getWest()) * .5;
   const latitudePadding = (bounds.getNorth() - bounds.getSouth()) * .5;
   // Keep stars just beyond the viewport ready for the next drag.
-  const dreams = placeDreams.filter(dream =>
-    dream.lng >= bounds.getWest() - longitudePadding && dream.lng <= bounds.getEast() + longitudePadding &&
-    dream.lat >= bounds.getSouth() - latitudePadding && dream.lat <= bounds.getNorth() + latitudePadding
+  const dreams = [
+    ...placeDreams.map(dream => ({ dream, lng: dream.lng, lat: dream.lat })),
+    ...bayDreams.map(dream => { const [lng, lat] = bayDreamLocations.get(dream.id); return { dream, lng, lat }; })
+  ].filter(item =>
+    item.lng >= bounds.getWest() - longitudePadding && item.lng <= bounds.getEast() + longitudePadding &&
+    item.lat >= bounds.getSouth() - latitudePadding && item.lat <= bounds.getNorth() + latitudePadding
   );
-  const ids = new Set(dreams.map(dream => dream.id));
+  const ids = new Set(dreams.map(item => item.dream.id));
   for (const [id, marker] of markers) {
     if (ids.has(id)) continue;
     marker.remove();
     markers.delete(id);
   }
-  for (const dream of dreams) {
+  for (const { dream, lng, lat } of dreams) {
     if (markers.has(dream.id)) continue;
     const star = document.createElement('button');
     star.type = 'button';
-    star.className = 'map-star';
+    star.className = 'map-star' + (dream.type === 'place' ? '' : ' citywide');
     star.classList.toggle('active', dream.id === activeDreamId);
     star.setAttribute('aria-label', 'Мечта: ' + dream.dream);
     star.setAttribute('aria-pressed', String(dream.id === activeDreamId));
@@ -1544,7 +1567,7 @@ function syncMarkers() {
       event.stopPropagation();
       showDreamComment(dream);
     });
-    markers.set(dream.id, new maplibregl.Marker({ element: star }).setLngLat([dream.lng, dream.lat]).addTo(map));
+    markers.set(dream.id, new maplibregl.Marker({ element: star }).setLngLat([lng, lat]).addTo(map));
   }
 }
 
@@ -1704,6 +1727,12 @@ async function focusDream(dream) {
     const cityDreams = allDreams().filter(item => item.type !== 'place' || !Number.isFinite(item.lng) || !Number.isFinite(item.lat));
     cityDreamIndex = Math.max(0, cityDreams.findIndex(item => item.id === dream.id));
     renderCityDreams();
+    const location = bayDreamLocations.get(dream.id);
+    if (location) {
+      const sidebarOffset = innerWidth > 850 ? -document.querySelector('.sidebar').offsetWidth / 2 : 0;
+      map.easeTo({ center: location, zoom: Math.max(map.getZoom(), 10.5), offset: [sidebarOffset, 0], duration: reducedMotion.matches ? 0 : 650 });
+      showDreamComment(dream);
+    }
     return;
   }
   const sidebarOffset = innerWidth > 850 ? -document.querySelector('.sidebar').offsetWidth / 2 : 0;
