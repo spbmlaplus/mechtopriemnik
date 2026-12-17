@@ -328,12 +328,9 @@
   .poster-action:is(:hover, :focus-visible) { animation-play-state: paused; }
   .poster-trail { animation: poster-ribbon 7s 2.4s ease-in-out infinite alternate; }
   .poster-trail path { stroke-dasharray: 1; animation: poster-ink 2.35s .1s ease-in-out both; }
-  .poster-star { animation: poster-drift 5.6s ease-in-out infinite alternate; }
-  .poster-star:is(:hover, :focus-visible, [aria-expanded="true"]) { animation-play-state: paused; }
-  .poster-star:nth-child(even) { animation-duration: 7s; animation-delay: -3s; }
-  .poster-star:nth-child(3n) { animation-delay: -1.6s; }
-  .poster-story:not(.hero-visible) :is(.poster-star, .poster-trail, .poster-trail path, .poster-action) { animation-play-state: paused; }
-  .poster-stars.in-flight .poster-star { animation-play-state: paused; }
+  .poster-star.is-speaking img { animation: poster-wiggle .65s ease-in-out; }
+  .star-note.visible { animation: star-note-appear .25s ease-out both; }
+  .poster-story:not(.hero-visible) :is(.poster-trail, .poster-trail path, .poster-action) { animation-play-state: paused; }
   .mailbox-door { transition: transform .36s cubic-bezier(.5, 0, .45, 1.2); }
   .mailbox-flag { transition: transform .38s .32s cubic-bezier(.38, .1, .5, 1.2); }
   .poster-mailbox.closed .mailbox-spark { animation: mailbox-spark .72s .28s ease-out both; }
@@ -348,10 +345,8 @@
   25% { transform: translateX(-2px) rotate(-2deg); }
   65% { transform: translateX(2px) rotate(2deg); }
 }
-@keyframes poster-drift {
-  from { translate: -10px 5px; }
-  to { translate: 13px -18px; }
-}
+@keyframes poster-wiggle { 0%, 100% { transform: rotate(0); } 20%, 60% { transform: rotate(-12deg); } 40%, 80% { transform: rotate(12deg); } }
+@keyframes star-note-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes poster-ribbon {
   from { transform: rotate(3deg) scaleY(1); }
   to { transform: rotate(5deg) scaleY(1.06) translateY(7px); }
@@ -405,6 +400,8 @@
   border-radius: 24px;
   background: linear-gradient(#fff7fb, #ffe3ef);
   box-shadow: 0 5px 28px #91103d1c;
+  max-height: calc(100svh - 71px);
+  overflow-y: auto;
 }
 .sidebar h3 { color: #e2195b; font-size: clamp(30px, 3vw, 44px); text-transform: uppercase; text-wrap: balance; }
 .sidebar .submit { font: 400 21px/1.15 "Ura Bum Bum", Arial, sans-serif; }
@@ -470,7 +467,7 @@
 .dream-map-popup .popup-author { color: #745964; }
 .dream-map-popup .maplibregl-popup-close-button { top: 8px; right: 9px; width: 26px; height: 26px; border-radius: 50%; color: #a60945; font-size: 20px; }
 .dream-map-popup .maplibregl-popup-close-button:focus-visible { outline: 2px solid #a60945; }
-.dream-stream { background: linear-gradient(#f5bad2, #fff2f8); border: 0; padding: clamp(30px, 5vw, 74px) clamp(16px, 5vw, 92px); }
+.dream-stream { background: linear-gradient(#f5bad2, #fff2f8); border: 0; padding: clamp(30px, 5vw, 74px) clamp(16px, 5vw, 92px); width: 100%; min-width: 0; box-sizing: border-box; }
 .dream-stream h2 { color: #e2195b; margin: 0; text-wrap: balance; }
 .dream-stream-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dream-stream-controls { display: flex; gap: 8px; }
@@ -488,6 +485,13 @@
 .staff-question label { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-size: 13px; }
 .staff-question label input { width: auto; margin: 0; accent-color: #d41254; }
 .submit-mailbox { flex: 0 0 48px; width: 48px; height: 44px; }
+.form-info { position: relative; margin-top: 12px; }
+.form-info-toggle { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid #a60945; border-radius: 50%; background: #fff8fc; color: #a60945; font: 800 15px/1 Manrope, Arial, sans-serif; cursor: pointer; }
+.form-info-toggle:focus-visible { outline: 2px solid #a60945; outline-offset: 2px; }
+.form-info-content { position: absolute; z-index: 10; right: 0; bottom: calc(100% + 8px); width: min(290px, 100%); padding: 12px 14px; border: 1px solid #edb6cd; border-radius: 14px; background: #fff; box-shadow: 0 8px 25px #91103d25; }
+.form-info-content[hidden] { display: none; }
+.form-info-content .fine { margin: 0 0 7px; }
+.form-info-content .fine:last-child { margin-bottom: 0; }
 .submit-mailbox-flap { transform-origin: 32px 26px; transform-box: view-box; }
 .submit-mailbox.received .submit-mailbox-flap { transform: rotate(20deg); }
 .delivery-star { position: fixed; z-index: 900; width: 40px; height: 40px; pointer-events: none; filter: drop-shadow(0 0 6px #ff328982); }
@@ -542,13 +546,19 @@
 .bubble-support .support-star { width: 18px; height: 18px; }
 .popup-support { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 11px; font-weight: 800; }
 .popup-support .support-star { width: 19px; height: 19px; }
-.city-dreams { position: absolute; z-index: 6; left: 18px; bottom: 65px; width: min(320px, calc(100% - 36px)); padding: 12px; border: 1px solid #edb6cd; border-radius: 16px; background: #fff8fc; box-shadow: 0 5px 28px #91103d1c; }
+.city-dreams { position: absolute; z-index: 6; left: 18px; bottom: 65px; width: min(430px, calc(100% - 36px)); padding: 18px; border: 1px solid #edb6cd; border-radius: 18px; background: #fff8fc; box-shadow: 0 5px 28px #91103d1c; }
 .city-dreams[hidden] { display: none; }
-.city-dreams-title { margin: 0 0 7px; color: #8e143e; font-size: 11px; font-weight: 800; }
-.city-dream { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-height: 42px; padding: 4px 6px; border: 0; border-radius: 9px; background: transparent; color: #74173e; text-align: left; font-size: 12px; font-weight: 700; line-height: 1.4; }
+.city-dreams-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.city-dreams-title { margin: 0; color: #8e143e; font-size: 12px; font-weight: 800; }
+.city-dreams-nav { display: flex; align-items: center; gap: 5px; white-space: nowrap; color: #8e143e; font-size: 12px; }
+.city-dreams-nav button { width: 32px; height: 32px; border: 1px solid #edb6cd; border-radius: 50%; background: #fff; color: #8e143e; font-size: 20px; cursor: pointer; }
+.city-dreams-nav button:focus-visible { outline: 2px solid #a60945; }
+.city-dream { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 58px; padding: 4px 0; border: 0; border-radius: 9px; background: transparent; color: #74173e; text-align: left; font-size: 15px; font-weight: 700; line-height: 1.45; }
 .city-dream:hover, .city-dream:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
 .city-dream .support-star { flex: none; width: 22px; height: 22px; }
-.city-dream-author { display: block; margin: 5px 0 9px 36px; color: #8e6374; font-size: 10px; }
+.city-dream .support-star { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e2195b; }
+.city-dream .support-star img { width: 24px; height: 24px; filter: brightness(0) invert(1); }
+.city-dream-author { display: block; margin: 5px 0 9px 36px; color: #8e6374; font-size: 12px; }
 .city-dreams .popup-support { margin: 0 0 2px 36px; }
 .city-dreams-toggle { display: none; }
 @media (max-width: 850px) {
@@ -573,7 +583,7 @@
 .map-mobile-footer { display: none; }
 @media (max-width: 850px) { .map-mobile-footer { display: grid; } }
 @media (max-width: 850px) {
-  html, body { width: 100%; overflow-x: hidden; }
+  html, body { width: 100%; overflow-x: clip; }
   .map-screen, .workspace, .map-area, .map-mobile-footer { max-width: 100%; min-width: 0; }
   .mobile-dream-detail { position: relative; padding: 18px 44px 16px 18px; border: 1px solid #edb6cd; border-radius: 16px; background: #fff; color: #74173e; box-shadow: 0 5px 28px #91103d1c; }
   .mobile-dream-detail[hidden] { display: none; }
@@ -607,9 +617,11 @@
 @keyframes map-comment-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 850px) {
   .map-header h2 { font-size: clamp(24px, 6.5vw, 42px); }
-  .sidebar { position: static; width: auto; border: 0; border-radius: 0; }
+  .sidebar { position: static; width: auto; max-height: none; overflow: visible; border: 0; border-radius: 0; }
   .map-status { top: 111px; left: 12px; }
 }
+html, body { max-width: 100%; overflow-x: clip; }
+*, *::before, *::after { box-sizing: border-box; }
 </style></head><body>
 <div class="poster-story">
 <section class="poster" id="start" aria-labelledby="poster-title">
@@ -702,7 +714,7 @@
       <div class="map-status" id="map-status" role="status" hidden></div>
     </div>
     <div class="map-mobile-footer" id="map-mobile-footer"><div class="mobile-dream-detail" id="mobile-dream-detail" role="region" aria-label="Выбранная мечта" hidden></div><p class="mobile-map-help">Двигай и приближай карту двумя пальцами. Нажми на звезду, чтобы прочитать мечту ниже.</p><div class="map-mobile-tools"><div class="mobile-zoom"><button type="button" id="mobile-zoom-in" aria-label="Приблизить карту">+</button><button type="button" id="mobile-zoom-out" aria-label="Отдалить карту">−</button></div></div></div>
-    <aside class="sidebar"><div class="sidebar-inner"><h3>О чём мечтаешь ты?</h3><p class="sidebar-description">Выбери место на карте и расскажи, что хотелось бы здесь изменить. Или оставь мечту обо всём городе.</p><form id="dream-form"><div class="switcher"><button class="on" id="place-mode" type="button">С местом на карте</button><button id="city-mode" type="button">Без локации</button></div><div class="form-field" id="location-field"><span>Место мечты</span><button class="choose" id="choose-btn" type="button">◎ Выбрать точку на карте</button><div class="coord" id="coord">Точка пока не выбрана</div></div><label class="form-field"><span>Тема мечты</span><select name="category"><option>Природа и парки</option><option>Общественные пространства</option><option>Улицы и транспорт</option><option>Культура и жизнь города</option><option>Архитектура и наследие</option><option>Другое</option></select></label><label class="form-field"><span>О чём ты мечтаешь?</span><textarea maxlength="700" name="dream" placeholder="Я мечтаю, чтобы в Петербурге..." required=""></textarea></label><label class="form-field"><span>Как тебя подписать? (необязательно)</span><input maxlength="60" name="name" placeholder="Псевдоним"/></label><div class="submit-row"><button class="submit" id="dream-submit" type="submit">Отправить мечту ↗</button><svg class="submit-mailbox" id="submit-mailbox" viewBox="0 0 64 55" aria-hidden="true"><path fill="#e67da7" d="M39 31h10v23H39z"/><path fill="#e2195b" d="M44 12V2h14v8h-9v2z"/><path fill="#fff8fc" stroke="#d41254" stroke-width="2" d="M7 37V25a14 14 0 0 1 14-14h25a14 14 0 0 1 14 14v12z"/><path class="submit-mailbox-flap" fill="#a60945" d="M7 37V25a14 14 0 0 1 28 0v12z"/><path stroke="#f39aba" stroke-width="3" d="M37 34h22"/></svg></div><p class="fine">Пожалуйста, не употребляйте ненормативную лексику, избегайте оскорблений и не указывайте имена, контакты или домашние адреса.</p><p class="fine" id="form-delivery-note">МЛА+ прочитает мечту перед публикацией на карте.</p></form></div></aside>
+    <aside class="sidebar"><div class="sidebar-inner"><h3>О чём мечтаешь ты?</h3><p class="sidebar-description">Выбери место на карте и расскажи, что хотелось бы здесь изменить. Или оставь мечту обо всём городе.</p><form id="dream-form"><div class="switcher"><button class="on" id="place-mode" type="button">С местом на карте</button><button id="city-mode" type="button">Без локации</button></div><div class="form-field" id="location-field"><span>Место мечты</span><button class="choose" id="choose-btn" type="button">◎ Выбрать точку на карте</button><div class="coord" id="coord">Точка пока не выбрана</div></div><label class="form-field"><span>Тема мечты</span><select name="category"><option>Природа и парки</option><option>Общественные пространства</option><option>Улицы и транспорт</option><option>Культура и жизнь города</option><option>Архитектура и наследие</option><option>Другое</option></select></label><label class="form-field"><span>О чём ты мечтаешь?</span><textarea maxlength="700" name="dream" placeholder="Я мечтаю, чтобы в Петербурге..." required=""></textarea></label><label class="form-field"><span>Как тебя подписать? (необязательно)</span><input maxlength="60" name="name" placeholder="Псевдоним"/></label><div class="submit-row"><button class="submit" id="dream-submit" type="submit">Отправить мечту ↗</button><svg class="submit-mailbox" id="submit-mailbox" viewBox="0 0 64 55" aria-hidden="true"><path fill="#e67da7" d="M39 31h10v23H39z"/><path fill="#e2195b" d="M44 12V2h14v8h-9v2z"/><path fill="#fff8fc" stroke="#d41254" stroke-width="2" d="M7 37V25a14 14 0 0 1 14-14h25a14 14 0 0 1 14 14v12z"/><path class="submit-mailbox-flap" fill="#a60945" d="M7 37V25a14 14 0 0 1 28 0v12z"/><path stroke="#f39aba" stroke-width="3" d="M37 34h22"/></svg></div><div class="form-info"><button class="form-info-toggle" id="form-info-toggle" type="button" aria-label="Правила публикации мечты" aria-expanded="false" aria-controls="form-info-content">i</button><div class="form-info-content" id="form-info-content" hidden><p class="fine">Пожалуйста, не употребляйте ненормативную лексику, избегайте оскорблений и не указывайте имена, контакты или домашние адреса.</p><p class="fine" id="form-delivery-note">МЛА+ прочитает мечту перед публикацией на карте.</p></div></div></form></div></aside>
   </div>
 </section>
 <section class="dream-stream" id="dream-stream" aria-labelledby="stream-title">
@@ -744,7 +756,9 @@ function animatePosterMailbox() {
   function closeStarNote() {
     clearTimeout(noteTimer);
     speakingStar?.setAttribute('aria-expanded', 'false');
+    speakingStar?.classList.remove('is-speaking');
     speakingStar = null;
+    note.classList.remove('visible');
     note.textContent = '';
   }
 
@@ -752,7 +766,9 @@ function animatePosterMailbox() {
       closeStarNote();
       speakingStar = star;
       star.setAttribute('aria-expanded', 'true');
+      star.classList.add('is-speaking');
       note.textContent = star.dataset.quote;
+      note.classList.add('visible');
       const source = star.getBoundingClientRect();
       const frame = hero.getBoundingClientRect();
       const left = source.left + source.width / 2 - frame.left - note.offsetWidth / 2;
@@ -762,24 +778,25 @@ function animatePosterMailbox() {
         ? below : Math.max(8, source.top - frame.top - note.offsetHeight - 8)}px`;
   }
 
-  function scheduleStarNote() {
+  function scheduleStarNote(delay = 900) {
     clearTimeout(autoNoteTimer);
     if (!heroVisible || document.hidden || motion.matches || flights.length) return;
     autoNoteTimer = setTimeout(() => {
-      if (!speakingStar && !stage.matches(':focus-within, :hover')) {
-        showStarNote(stars[noteIndex]);
-        noteIndex = (noteIndex + 1) % stars.length;
-        noteTimer = setTimeout(closeStarNote, 6500);
-      }
-      scheduleStarNote();
-    }, 20000);
+      if (stage.matches(':focus-within, :hover')) { scheduleStarNote(1200); return; }
+      showStarNote(stars[noteIndex]);
+      noteIndex = (noteIndex + 1) % stars.length;
+      scheduleStarNote(5200);
+    }, delay);
   }
 
   for (const star of stars) {
     star.addEventListener('click', () => {
       if (speakingStar === star) closeStarNote();
-      else showStarNote(star);
-      scheduleStarNote();
+      else {
+        showStarNote(star);
+        noteTimer = setTimeout(closeStarNote, 6500);
+      }
+      scheduleStarNote(8500);
     });
   }
   document.addEventListener('pointerdown', event => {
@@ -1020,6 +1037,23 @@ function setMobileExplore(active) {
   if (map) setMobileMapInteraction();
 }
 $('mobile-explore-toggle').onclick = () => setMobileExplore(!mobileExploreActive);
+const formInfoToggle = $('form-info-toggle');
+const formInfoContent = $('form-info-content');
+formInfoToggle.onclick = () => {
+  formInfoContent.hidden = !formInfoContent.hidden;
+  formInfoToggle.setAttribute('aria-expanded', String(!formInfoContent.hidden));
+};
+document.addEventListener('click', event => {
+  if (formInfoContent.hidden || event.target.closest('.form-info')) return;
+  formInfoContent.hidden = true;
+  formInfoToggle.setAttribute('aria-expanded', 'false');
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || formInfoContent.hidden) return;
+  formInfoContent.hidden = true;
+  formInfoToggle.setAttribute('aria-expanded', 'false');
+  formInfoToggle.focus();
+});
 function placeMapExtras() {
   const mobile = mobileMapLayout.matches;
   const area = document.querySelector('.map-area');
@@ -1435,6 +1469,7 @@ function drawMarkers() {
 }
 
 let cityDreamsCollapsed = false;
+let cityDreamPauseUntil = 0;
 let cityDreamTouchY = null;
 $('city-dreams').addEventListener('touchstart', event => { cityDreamTouchY = event.touches[0]?.clientY ?? null; }, { passive: true });
 $('city-dreams').addEventListener('touchend', event => {
@@ -1455,21 +1490,23 @@ function renderCityDreams(advance = false) {
   panel.hidden = !dreams.length;
   clearInterval(cityDreamTimer);
   if (!dreams.length) { panel.innerHTML = ''; return; }
-  if (advance) cityDreamIndex++;
-  cityDreamIndex %= dreams.length;
+  if (advance) cityDreamIndex += Number(advance);
+  cityDreamIndex = (cityDreamIndex + dreams.length) % dreams.length;
   const dream = dreams[cityDreamIndex];
-  panel.innerHTML = `<button class="city-dreams-toggle" type="button" aria-expanded="${!cityDreamsCollapsed}" aria-controls="city-dreams-content">Мечты обо всём городе${dreams.length > 1 ? ` · ${cityDreamIndex + 1}/${dreams.length}` : ''}</button><div class="city-dreams-content" id="city-dreams-content"><p class="city-dreams-title">Мечта обо всём городе${dreams.length > 1 ? ` · ${cityDreamIndex + 1}/${dreams.length}` : ''}</p>
+  panel.innerHTML = `<button class="city-dreams-toggle" type="button" aria-expanded="${!cityDreamsCollapsed}" aria-controls="city-dreams-content">Мечты без точки на карте${dreams.length > 1 ? ` · ${cityDreamIndex + 1}/${dreams.length}` : ''}</button><div class="city-dreams-content" id="city-dreams-content"><div class="city-dreams-head"><p class="city-dreams-title">Мечты обо всём городе</p><div class="city-dreams-nav" aria-label="Перелистывание мечт обо всём городе"><button type="button" class="city-dream-prev" aria-label="Предыдущая мечта">←</button><span>${cityDreamIndex + 1} / ${dreams.length}</span><button type="button" class="city-dream-next" aria-label="Следующая мечта">→</button></div></div>
     <button class="city-dream${dream.id === activeDreamId ? ' active' : ''}" type="button" data-id="${safe(dream.id)}" aria-label="Открыть мечту: ${safe(dream.dream)}">${supportStar(dream)}<span>«${safe(dream.dream)}»</span></button>
     <span class="city-dream-author">${safe(dreamName(dream))}</span>${supportMarkup(dream, true)}</div>`;
   setCityDreamsCollapsed(cityDreamsCollapsed);
   panel.querySelector('.city-dreams-toggle').onclick = () => setCityDreamsCollapsed(!cityDreamsCollapsed);
   panel.querySelector('.city-dream').onclick = () => { setActiveDream(dream); pauseAutomaticComments(); };
+  panel.querySelector('.city-dream-prev').onclick = () => { cityDreamPauseUntil = Date.now() + 20000; renderCityDreams(-1); pauseAutomaticComments(); };
+  panel.querySelector('.city-dream-next').onclick = () => { cityDreamPauseUntil = Date.now() + 20000; renderCityDreams(1); pauseAutomaticComments(); };
   panel.classList.remove('flash');
   if (dreams.length > 1) {
     void panel.offsetWidth;
     panel.classList.add('flash');
     cityDreamTimer = setInterval(() => {
-      if (!document.hidden && !panel.matches(':hover, :focus-within')) renderCityDreams(true);
+      if (!document.hidden && Date.now() >= cityDreamPauseUntil && !panel.matches(':hover, :focus-within')) renderCityDreams(true);
     }, 7000);
   }
 }
