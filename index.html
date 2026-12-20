@@ -393,6 +393,8 @@
 .map-utility-controls button:hover { background: #fbe1ee; }
 .map-utility-controls button:focus-visible { outline: 2px solid #a60945; outline-offset: 2px; }
 .map-area:fullscreen { width: 100vw; height: 100vh; min-height: 0; }
+.map-area.map-fullscreen-fallback { position: fixed; inset: 0; z-index: 5000; width: 100vw; height: 100dvh; min-height: 0; }
+body.map-fullscreen-fallback { overflow: hidden; }
 .sidebar {
   grid-area: 1 / 1;
   position: relative;
@@ -1161,20 +1163,35 @@ $('mobile-zoom-in').onclick = () => map?.zoomIn();
 $('mobile-zoom-out').onclick = () => map?.zoomOut();
 const fullscreenArea = document.querySelector('.map-area');
 const fullscreenButton = $('map-fullscreen');
-fullscreenButton.onclick = async () => {
-  try {
-    if (document.fullscreenElement === fullscreenArea) await document.exitFullscreen();
-    else if (fullscreenArea.requestFullscreen) await fullscreenArea.requestFullscreen();
-    else toast('Полноэкранный режим недоступен в этом браузере.');
-  } catch {
-    toast('Не удалось развернуть карту на весь экран.');
-  }
-};
-document.addEventListener('fullscreenchange', () => {
-  const expanded = document.fullscreenElement === fullscreenArea;
+function syncFullscreenButton() {
+  const expanded = document.fullscreenElement === fullscreenArea || fullscreenArea.classList.contains('map-fullscreen-fallback');
   fullscreenButton.textContent = expanded ? '⛶ Свернуть карту' : '⛶ На весь экран';
   fullscreenButton.setAttribute('aria-label', expanded ? 'Выйти из полноэкранной карты' : 'Развернуть карту на весь экран');
   requestAnimationFrame(() => map?.resize());
+}
+function exitFullscreenFallback() {
+  fullscreenArea.classList.remove('map-fullscreen-fallback');
+  document.body.classList.remove('map-fullscreen-fallback');
+  syncFullscreenButton();
+}
+fullscreenButton.onclick = async () => {
+  if (fullscreenArea.classList.contains('map-fullscreen-fallback')) {
+    exitFullscreenFallback();
+    return;
+  }
+  try {
+    if (document.fullscreenElement === fullscreenArea) await document.exitFullscreen();
+    else if (fullscreenArea.requestFullscreen) await fullscreenArea.requestFullscreen();
+    else throw new Error('Fullscreen API unavailable');
+  } catch {
+    fullscreenArea.classList.add('map-fullscreen-fallback');
+    document.body.classList.add('map-fullscreen-fallback');
+    syncFullscreenButton();
+  }
+};
+document.addEventListener('fullscreenchange', syncFullscreenButton);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && fullscreenArea.classList.contains('map-fullscreen-fallback')) exitFullscreenFallback();
 });
 let cityDreamIndex = 0, cityDreamTimer;
 const anonymousNames = [
