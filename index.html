@@ -387,12 +387,12 @@
 }
 .map-area { grid-area: 1 / 1; height: auto; min-height: 100svh; background: #fff; }
 .map-controls { top: 17px; }
-.map-gesture-exit {
-  position: absolute; z-index: 7; left: 12px; top: 12px;
-  min-height: 40px; padding: 7px 12px; border: 1px solid #a60945; border-radius: 22px;
-  color: #74173e; background: #fff8fc; font-size: 12px; font-weight: 800;
-}
-.map-gesture-exit[hidden] { display: none; }
+.map-utility-controls { position: absolute; z-index: 8; top: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 28px); }
+.map-utility-controls button { min-height: 40px; padding: 7px 12px; border: 1px solid #a60945; border-radius: 22px; color: #74173e; background: #fff8fc; font-size: 12px; font-weight: 800; box-shadow: 0 5px 18px #91103d25; }
+.map-utility-controls button[hidden] { display: none; }
+.map-utility-controls button:hover { background: #fbe1ee; }
+.map-utility-controls button:focus-visible { outline: 2px solid #a60945; outline-offset: 2px; }
+.map-area:fullscreen { width: 100vw; height: 100vh; min-height: 0; }
 .sidebar {
   grid-area: 1 / 1;
   position: relative;
@@ -581,6 +581,9 @@
 .city-dreams[hidden] { display: none; }
 .city-dreams-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .city-dreams-title { margin: 0; color: #8e143e; font-size: 12px; font-weight: 800; }
+.city-dreams-close { width: 28px; height: 28px; padding: 0; border: 1px solid #edb6cd; border-radius: 50%; background: #fff; color: #a60945; font-size: 21px; line-height: 1; }
+.city-dreams-close:hover { background: #fbe1ee; }
+.city-dreams-close:focus-visible { outline: 2px solid #a60945; outline-offset: 2px; }
 .city-dreams-nav { display: flex; align-items: center; gap: 5px; white-space: nowrap; color: #8e143e; font-size: 12px; }
 .city-dreams-nav button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 2px solid #e6a4bf; border-radius: 50%; background: #fff; color: #a60945; cursor: pointer; }
 .city-dreams-nav button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -776,10 +779,10 @@ body {
   <div class="workspace">
     <div class="map-area">
       <div aria-label="Карта мечт о Петербурге" id="map"></div>
+      <div class="map-utility-controls"><button id="map-fullscreen" type="button" aria-label="Развернуть карту на весь экран">⛶ На весь экран</button><button id="city-dreams-show" type="button" hidden>Показать мечты обо всём городе</button></div>
       <button class="mobile-explore-toggle" id="mobile-explore-toggle" type="button" aria-pressed="false">Двигать карту</button>
       <div class="city-dreams" id="city-dreams" aria-label="Мечты обо всём городе" hidden></div>
       <div class="map-hint" id="map-hint" role="status">Нажми на карту, чтобы выбрать место своей мечты</div>
-      <button id="map-gesture-exit" class="map-gesture-exit" type="button" hidden>Вернуть прокрутку страницы</button>
       <div class="map-status" id="map-status" role="status" hidden></div>
     </div>
     <div class="map-mobile-footer" id="map-mobile-footer"><div class="mobile-dream-detail" id="mobile-dream-detail" role="region" aria-label="Выбранная мечта" hidden></div><p class="mobile-map-help">Двигай и приближай карту двумя пальцами. Нажми на звезду, чтобы прочитать мечту ниже.</p><div class="map-mobile-tools"><div class="mobile-zoom"><button type="button" id="mobile-zoom-in" aria-label="Приблизить карту">+</button><button type="button" id="mobile-zoom-out" aria-label="Отдалить карту">−</button></div></div></div>
@@ -1124,25 +1127,31 @@ function placeMapExtras() {
     tools.append(hint);
   } else {
     setMobileExplore(false);
-    area.insertBefore(city, $('map-gesture-exit'));
-    area.insertBefore(hint, $('map-gesture-exit'));
+    area.append(city, hint);
     $('mobile-dream-detail').hidden = true;
   }
   if (map) setMobileMapInteraction();
 }
 function setMobileMapInteraction() {
+  const mouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (mouse) {
+    map.scrollZoom.enable();
+    map.cooperativeGestures.disable();
+  } else {
+    map.scrollZoom.disable();
+  }
   if (mobileMapLayout.matches) {
     map.dragPan.enable();
     map.touchZoomRotate.enable();
     map.touchZoomRotate.disableRotation();
     map.doubleClickZoom.enable();
-    if (mobileExploreActive) map.cooperativeGestures.disable();
+    if (mobileExploreActive || mouse) map.cooperativeGestures.disable();
     else map.cooperativeGestures.enable();
   } else {
     map.dragPan.enable();
     map.touchZoomRotate.enable();
     map.doubleClickZoom.enable();
-    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) map.cooperativeGestures.disable();
+    if (mouse) map.cooperativeGestures.disable();
     else map.cooperativeGestures.enable();
   }
 }
@@ -1150,6 +1159,23 @@ mobileMapLayout.addEventListener('change', placeMapExtras);
 placeMapExtras();
 $('mobile-zoom-in').onclick = () => map?.zoomIn();
 $('mobile-zoom-out').onclick = () => map?.zoomOut();
+const fullscreenArea = document.querySelector('.map-area');
+const fullscreenButton = $('map-fullscreen');
+fullscreenButton.onclick = async () => {
+  try {
+    if (document.fullscreenElement === fullscreenArea) await document.exitFullscreen();
+    else if (fullscreenArea.requestFullscreen) await fullscreenArea.requestFullscreen();
+    else toast('Полноэкранный режим недоступен в этом браузере.');
+  } catch {
+    toast('Не удалось развернуть карту на весь экран.');
+  }
+};
+document.addEventListener('fullscreenchange', () => {
+  const expanded = document.fullscreenElement === fullscreenArea;
+  fullscreenButton.textContent = expanded ? '⛶ Свернуть карту' : '⛶ На весь экран';
+  fullscreenButton.setAttribute('aria-label', expanded ? 'Выйти из полноэкранной карты' : 'Развернуть карту на весь экран');
+  requestAnimationFrame(() => map?.resize());
+});
 let cityDreamIndex = 0, cityDreamTimer;
 const anonymousNames = [
   'Мечтающий петербуржец', 'Любознательный житель', 'Невский мечтатель',
@@ -1358,17 +1384,16 @@ function initMap(style) {
     center: [30.333, 59.943],
     zoom: 12.1,
     pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
-    scrollZoom: false,
-    cooperativeGestures: mobileMapLayout.matches || !pointer.matches,
+    scrollZoom: pointer.matches,
+    cooperativeGestures: !pointer.matches,
     attributionControl: true
   });
-  map.fitBounds([[29.74, 59.86], [30.43, 60.05]], {
+  map.fitBounds([[29.72, 59.81], [30.53, 60.11]], {
     padding: { top: 30, bottom: 30, left: 30, right: mobileMapLayout.matches ? 30 : document.querySelector('.sidebar').offsetWidth + 30 },
     duration: 0,
     maxZoom: 11.2
   });
   setMobileMapInteraction();
-  enableWheelInMapSection(map, pointer);
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left');
   map.on('error', () => setMapStatus('Часть подложки не загрузилась. Приблизь карту или проверь соединение.'));
   map.on('sourcedata', event => {
@@ -1393,51 +1418,6 @@ function initMap(style) {
   map.on('moveend', syncMarkers);
   drawMarkers();
   return map;
-}
-
-function enableWheelInMapSection(instance, pointer) {
-  const exit = $('map-gesture-exit');
-  let enoughMapVisible = false, released = false, settleTimer;
-
-  function disableWheel() {
-    clearTimeout(settleTimer);
-    instance.scrollZoom.disable();
-    exit.hidden = true;
-  }
-
-  function armWheel() {
-    clearTimeout(settleTimer);
-    if (!enoughMapVisible || released || !pointer.matches) return;
-    settleTimer = setTimeout(() => {
-      instance.scrollZoom.enable();
-      exit.hidden = false;
-    }, 320);
-  }
-
-  function releaseWheel() {
-    released = true;
-    disableWheel();
-  }
-
-  new IntersectionObserver(([entry]) => {
-    enoughMapVisible = entry.intersectionRatio >= .8;
-    if (enoughMapVisible) armWheel();
-    else {
-      released = false;
-      disableWheel();
-    }
-  }, { threshold: .8 }).observe($('map'));
-  window.addEventListener('scroll', () => {
-    if (enoughMapVisible && !instance.scrollZoom.isEnabled()) armWheel();
-  }, { passive: true });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && instance.scrollZoom.isEnabled()) releaseWheel();
-  });
-  exit.addEventListener('click', releaseWheel);
-  pointer.addEventListener('change', () => {
-    if (pointer.matches) armWheel();
-    else disableWheel();
-  });
 }
 
 const dreamStarCache = new Map();
@@ -1529,18 +1509,30 @@ function drawMarkers() {
   );
   bayDreams = allDreams().filter(dream => dream.type !== 'place' || !Number.isFinite(dream.lng) || !Number.isFinite(dream.lat));
   bayDreamLocations.clear();
-  const columns = Math.ceil(bayDreams.length / 3);
-  bayDreams.forEach((dream, index) => {
-    const row = Math.floor(index / columns);
-    const column = index % columns;
-    const fraction = columns === 1 ? .5 : column / (columns - 1);
-    bayDreamLocations.set(dream.id, [29.83 + .33 * fraction + [0, .015, -.01][row], [59.970, 59.949, 59.929][row]]);
+  // Give dreams without a point stable, spaced positions around the city and the gulf.
+  const cityEdge = [
+    [29.78, 59.98], [29.88, 60.03], [30.04, 60.065], [30.23, 60.095],
+    [30.44, 60.07], [30.51, 59.99], [30.46, 59.87], [30.30, 59.83],
+    [30.08, 59.85], [29.88, 59.90]
+  ];
+  const hashId = id => [...String(id)].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const scattered = [...bayDreams].sort((a, b) => hashId(a.id) - hashId(b.id));
+  scattered.forEach((dream, index) => {
+    const seed = hashId(dream.id);
+    const position = ((index + .5 + ((seed % 1000) / 1000 - .5) * .45) / scattered.length) * cityEdge.length;
+    const from = cityEdge[Math.floor(position) % cityEdge.length];
+    const to = cityEdge[(Math.floor(position) + 1) % cityEdge.length];
+    const fraction = position % 1;
+    const longitude = from[0] + (to[0] - from[0]) * fraction + (((seed >>> 10) % 1000) / 1000 - .5) * .02;
+    const latitude = from[1] + (to[1] - from[1]) * fraction + (((seed >>> 20) % 1000) / 1000 - .5) * .01;
+    bayDreamLocations.set(dream.id, [longitude, latitude]);
   });
   renderCityDreams();
   syncMarkers();
 }
 
 let cityDreamsCollapsed = false;
+let cityDreamsHidden = false;
 let cityDreamPauseUntil = 0;
 let cityDreamTouchY = null;
 $('city-dreams').addEventListener('touchstart', event => { cityDreamTouchY = event.touches[0]?.clientY ?? null; }, { passive: true });
@@ -1556,20 +1548,28 @@ function setCityDreamsCollapsed(collapsed) {
   panel.classList.toggle('collapsed', collapsed);
   panel.querySelector('.city-dreams-toggle')?.setAttribute('aria-expanded', String(!collapsed));
 }
+function setCityDreamsHidden(hidden) {
+  cityDreamsHidden = hidden;
+  $('city-dreams').hidden = hidden || !bayDreams.length;
+  $('city-dreams-show').hidden = !hidden || !bayDreams.length;
+}
+$('city-dreams-show').onclick = () => setCityDreamsHidden(false);
 function renderCityDreams(advance = false) {
   const panel = $('city-dreams');
   const dreams = allDreams().filter(dream => dream.type !== 'place' || !Number.isFinite(dream.lng) || !Number.isFinite(dream.lat));
-  panel.hidden = !dreams.length;
+  panel.hidden = cityDreamsHidden || !dreams.length;
+  $('city-dreams-show').hidden = !cityDreamsHidden || !dreams.length;
   clearInterval(cityDreamTimer);
   if (!dreams.length) { panel.innerHTML = ''; return; }
   if (advance) cityDreamIndex += Number(advance);
   cityDreamIndex = (cityDreamIndex + dreams.length) % dreams.length;
   const dream = dreams[cityDreamIndex];
-  panel.innerHTML = `<button class="city-dreams-toggle" type="button" aria-expanded="${!cityDreamsCollapsed}" aria-controls="city-dreams-content">Мечты без точки на карте${dreams.length > 1 ? ` · ${cityDreamIndex + 1}/${dreams.length}` : ''}</button><div class="city-dreams-content" id="city-dreams-content"><div class="city-dreams-head"><p class="city-dreams-title">Мечты обо всём городе</p><div class="city-dreams-nav" aria-label="Перелистывание мечт обо всём городе"><button type="button" class="city-dream-prev" aria-label="Предыдущая мечта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 4 12l7 7M4 12h16"/></svg></button><span>${cityDreamIndex + 1} / ${dreams.length}</span><button type="button" class="city-dream-next" aria-label="Следующая мечта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 5 7 7-7 7M20 12H4"/></svg></button></div></div>
+  panel.innerHTML = `<button class="city-dreams-toggle" type="button" aria-expanded="${!cityDreamsCollapsed}" aria-controls="city-dreams-content">Мечты без точки на карте${dreams.length > 1 ? ` · ${cityDreamIndex + 1}/${dreams.length}` : ''}</button><div class="city-dreams-content" id="city-dreams-content"><div class="city-dreams-head"><p class="city-dreams-title">Мечты обо всём городе</p><div class="city-dreams-nav" aria-label="Перелистывание мечт обо всём городе"><button type="button" class="city-dream-prev" aria-label="Предыдущая мечта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 4 12l7 7M4 12h16"/></svg></button><span>${cityDreamIndex + 1} / ${dreams.length}</span><button type="button" class="city-dream-next" aria-label="Следующая мечта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 5 7 7-7 7M20 12H4"/></svg></button></div><button class="city-dreams-close" type="button" aria-label="Скрыть плашку мечт обо всём городе">×</button></div>
     <button class="city-dream${dream.id === activeDreamId ? ' active' : ''}" type="button" data-id="${safe(dream.id)}" aria-label="Открыть мечту: ${safe(dream.dream)}">${supportStar(dream)}<span>«${safe(dream.dream)}»</span></button>
     <span class="city-dream-author">${safe(dreamName(dream))}</span>${supportMarkup(dream, true)}</div>`;
   setCityDreamsCollapsed(cityDreamsCollapsed);
   panel.querySelector('.city-dreams-toggle').onclick = () => setCityDreamsCollapsed(!cityDreamsCollapsed);
+  panel.querySelector('.city-dreams-close').onclick = () => setCityDreamsHidden(true);
   panel.querySelector('.city-dream').onclick = () => { setActiveDream(dream); pauseAutomaticComments(); };
   panel.querySelector('.city-dream-prev').onclick = () => { cityDreamPauseUntil = Date.now() + 20000; renderCityDreams(-1); pauseAutomaticComments(); };
   panel.querySelector('.city-dream-next').onclick = () => { cityDreamPauseUntil = Date.now() + 20000; renderCityDreams(1); pauseAutomaticComments(); };
