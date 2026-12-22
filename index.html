@@ -974,6 +974,58 @@ const demoDreams=[
 {id:'d3',lat:59.964,lng:30.354,category:'Улицы и транспорт',dream:'Мечтаю о спокойных улицах, где приятно гулять с детьми.',name:'Александр',type:'place',status:'approved'},
 {id:'d4',lat:59.918,lng:30.287,category:'Культура и жизнь города',dream:'Пусть в каждом районе появится пространство для городских инициатив.',name:'Петербурженка',type:'place',status:'approved'},
 {id:'d5',lat:59.948,lng:30.402,category:'Природа и парки',dream:'Больше зелёных прогулочных маршрутов вдоль рек.',name:'Без имени',type:'place',status:'approved'}];
+const editorialDreamTexts = [
+  'Чтобы зимой сократили количество осадков',
+  'Чтобы снова можно было передвигаться по рекам и каналам: петровский ренессанс',
+  'Чтобы город утопал в зелени, где живут насекомые и животные',
+  'Чтобы можно было купаться в Неве, нырять за ракушками и ловить рыбу',
+  'Чтобы город сохранял свою разнохарактерность: зарегламентированные и упорядоченные районы, неряшливые районы под управлением местных жителей',
+  'Чтобы город вновь стал источником передовых градостроительных концепций для других городов, как раньше',
+  'Чтобы был раскрыт потенциал моря и порта, морской индустрии – того, чего нет у Москвы',
+  'Чтобы Петербург был сильным, экономически стабильным и был способен управлять тем ресурсом, который был у него при рождении – ресурс моря',
+  'Чтобы в Петербурге хотелось быть каждый сезон',
+  'За чистый город, особенно на контрасте с Минском',
+  'Петербург – центр гуманитарного образования, город-кампус',
+  'Воздух, которым приятно дышать',
+  'Пешком от дома в лес по зеленому пути',
+  'Загорать и купаться на берегах Невы',
+  'Открытый город для людей со всего мира',
+  'Хочется смотреть: удобная транспортная доступность: выделенные линии, кросс-маршруты, электротранспорт, водный транспорт, широкие пешеходные и зеленые прогулочные…',
+  'Хочется жить: зеленые улицы и прогулочные каркасы',
+  'Хочется жить: жизнь на воде помимо экскурсий',
+  'Город динамичный, город меняющийся, город, который становится лучше. Осязаемый результат изменений',
+  'Город с историей, но который не устаревает. Быть крупным современным, актуальным. Город отвечает на запрос времени и жителей.',
+  'Город, собирающий информацию о себе',
+  'Связанный, не теряющий “интересность” среды. Возможность проникать и вникать в контекст города, его застройки',
+  'Больше воды людям: чтобы был доступ к воде и было желание ей пользоваться',
+  'Массовое жилье отражает город (в том числе по масштабу)',
+  'Баланс свободы выбора и заданных проектировщиками и девелоперами рамок',
+  'Работа не на количество, а на качество: в жилье, ОКН, зелени',
+  'Комфортные улицы для пешеходов и велосипедистов, в т.ч., набережные',
+  'Возвращение деревьев в Петербург',
+  'Сохранение пустоты между городом и периферией',
+  'Возвращаться домой под кронами деревьев',
+  'Уважение прошлого, исторического, “трушного”, – его сохранение и отказ от перенагрузки. Уважать прошлое и создавать достойное настоящее',
+  'К 2050 году можно будет добраться до любой точки за 30 минут. А ночью проблема станет не проблемой, а открытым тоннелем',
+  'Ежедневное доверие среде: среда безопасная, интуитивная, среда про себя (каждый район индивидуален)',
+  'Жильё в промке: это близко, это интересно, это красиво',
+  'Более продуманные маршруты общественного транспорта и лучше пространственная связность между частями города: “ЗСД для пешехода”',
+  'Улучшение работы коммунальных служб, ремонт фасадов, расширение тротуаров, уборка снега и льда, достаточное освещение в темное время',
+  'Больше озеленения в центре, возвращение деревьев на набережных',
+  'Город свободной политической дискуссии и делиберативной демократии. Городская ассамблея как палата городского парламента (консультативный орган)',
+  'Город интересного силуэта: управление формой и содержанием',
+  'Город некоммерческого девелопмента: доступное жилье без ипотечных кредитов',
+  'Город, доступный для хайкинга (природного туризма): маршруты, тропы, навигация',
+  'Петербург – город прокаченной мобильности',
+  'Петербург – разнообразный, с вкраплением крафтовых мастерских',
+  'Петербург – зелёный и счастливый',
+  'Нежная реконструкция муравейников',
+  'Переосмыслить потенциалы Обводного канала, как вектора преобразования портовых территорий и всего серого пояса Петербурга'
+];
+const editorialDreams = editorialDreamTexts.map((dream, index) => ({
+  id: `editorial-${String(index + 1).padStart(3, '0')}`,
+  category: 'Другое', dream, name: '', type: 'city', status: 'approved', editorial: true
+}));
 const serverMode = /* server mode */ false;
 const googleForm = /* google form */ "https://script.google.com/macros/s/AKfycbw6373UaAQff7EEPBDQUVnRm_NyUdLiUzbPObFQ5OfIjZNKJPS9hNloFXRw-kw-O2PV/exec";
 const googleCollection = Boolean(googleForm) && !serverMode;
@@ -1085,9 +1137,9 @@ try {
   const cached = JSON.parse(localStorage.getItem('mla_published_dreams_v1') || '[]');
   if (Array.isArray(cached)) publishedDreams = cached;
 } catch {}
-const allDreams = () => serverMode || googleCollection ? publishedDreams : [
-  ...demoDreams, ...stored.filter(dream => dream.status === 'approved')
-];
+const allDreams = () => serverMode || googleCollection
+  ? [...publishedDreams, ...editorialDreams]
+  : [...demoDreams, ...stored.filter(dream => dream.status === 'approved'), ...editorialDreams];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const markers = new Map();
 let placeDreams = [];
@@ -1209,6 +1261,7 @@ const anonymousNames = [
   'Хранитель городских историй', 'Романтик с набережной', 'Искатель зелёных улиц'
 ];
 function dreamName(dream) {
+  if (dream.editorial) return '';
   const name = String(dream.name || '').trim();
   if (name && name !== 'Без имени') return name;
   let hash = 2166136261;
@@ -1229,6 +1282,7 @@ const supportLabel = dream => `Поддержали: ${supportCount(dream)} ${ne
 const supportStar = dream => `<span class="support-star" style="--support-scale:${supportScale(dream)}"><img src="${dreamStar(dream)}" alt=""></span>`;
 
 function supportMarkup(dream, popupView = false) {
+  if (dream.editorial) return '';
   const done = supportedDreamIds.has(String(dream.id));
   return `<div class="${popupView ? 'popup-support' : 'dream-support'}"${popupView ? '' : ' aria-live="polite"'}>
     ${supportStar(dream)} <span>${supportLabel(dream)}</span>
@@ -1238,8 +1292,8 @@ function supportMarkup(dream, popupView = false) {
 
 function renderSupport(dream) {
   const panel = $('dream-support');
-  panel.hidden = !dream;
-  if (dream) panel.innerHTML = `${supportStar(dream)} <span>${supportLabel(dream)}</span><button type="button" class="dream-support-button" data-support-id="${safe(dream.id)}" ${supportedDreamIds.has(String(dream.id)) ? 'disabled' : ''}>${supportedDreamIds.has(String(dream.id)) ? 'Вы поддержали ✦' : 'Поддержать мечту ✦'}</button>`;
+  panel.hidden = !dream || dream.editorial;
+  if (dream && !dream.editorial) panel.innerHTML = `${supportStar(dream)} <span>${supportLabel(dream)}</span><button type="button" class="dream-support-button" data-support-id="${safe(dream.id)}" ${supportedDreamIds.has(String(dream.id)) ? 'disabled' : ''}>${supportedDreamIds.has(String(dream.id)) ? 'Вы поддержали ✦' : 'Поддержать мечту ✦'}</button>`;
 }
 
 function sendGoogleSupport(dream) {
@@ -1499,7 +1553,7 @@ function showDreamComment(dream, automatic = false) {
     detail.innerHTML = `<button class="mobile-dream-close" type="button" aria-label="Закрыть мечту">×</button>
       <div class="popup-label">${safe(dream.category)}${dream.type === 'city' ? ' · Обо всём городе' : ''}</div>
       <div class="popup-text">«${safe(dream.dream)}»</div>
-      <div class="popup-author">${safe(dreamName(dream))}</div>${supportMarkup(dream, true)}`;
+      ${dream.editorial ? '' : `<div class="popup-author">${safe(dreamName(dream))}</div>`}${supportMarkup(dream, true)}`;
     detail.hidden = false;
     detail.querySelector('.mobile-dream-close').onclick = () => { detail.hidden = true; };
     detail.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
@@ -1512,7 +1566,7 @@ function showDreamComment(dream, automatic = false) {
   }).setLngLat(dream.type === 'place' ? [dream.lng, dream.lat] : bayDreamLocations.get(dream.id) || map.getCenter()).setHTML(
     `<div class="popup-label">${safe(dream.category)}${dream.type === 'city' ? ' · Обо всём городе' : ''}</div>
       <div class="popup-text">«${safe(dream.dream)}»</div>
-      <div class="popup-author">${safe(dreamName(dream))}</div>
+      ${dream.editorial ? '' : `<div class="popup-author">${safe(dreamName(dream))}</div>`}
       ${supportMarkup(dream, true)}`
   ).addTo(map);
   if (automatic) {
@@ -1592,7 +1646,7 @@ function renderCityDreams(advance = false) {
   const dream = dreams[cityDreamIndex];
   panel.innerHTML = `<button class="city-dreams-toggle" type="button" aria-expanded="${!cityDreamsCollapsed}" aria-controls="city-dreams-content">Мечты без точки на карте${dreams.length > 1 ? ` · ${cityDreamIndex + 1}/${dreams.length}` : ''}</button><div class="city-dreams-content" id="city-dreams-content"><div class="city-dreams-head"><p class="city-dreams-title">Мечты обо всём городе</p><div class="city-dreams-nav" aria-label="Перелистывание мечт обо всём городе"><button type="button" class="city-dream-prev" aria-label="Предыдущая мечта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 4 12l7 7M4 12h16"/></svg></button><span>${cityDreamIndex + 1} / ${dreams.length}</span><button type="button" class="city-dream-next" aria-label="Следующая мечта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 5 7 7-7 7M20 12H4"/></svg></button></div><button class="city-dreams-close" type="button" aria-label="Скрыть плашку мечт обо всём городе">×</button></div>
     <button class="city-dream${dream.id === activeDreamId ? ' active' : ''}" type="button" data-id="${safe(dream.id)}" aria-label="Открыть мечту: ${safe(dream.dream)}">${supportStar(dream)}<span>«${safe(dream.dream)}»</span></button>
-    <span class="city-dream-author">${safe(dreamName(dream))}</span>${supportMarkup(dream, true)}</div>`;
+    ${dream.editorial ? '' : `<span class="city-dream-author">${safe(dreamName(dream))}</span>`}${supportMarkup(dream, true)}</div>`;
   setCityDreamsCollapsed(cityDreamsCollapsed);
   panel.querySelector('.city-dreams-toggle').onclick = () => setCityDreamsCollapsed(!cityDreamsCollapsed);
   panel.querySelector('.city-dreams-close').onclick = () => setCityDreamsHidden(true);
@@ -1846,8 +1900,8 @@ function renderFeed() {
     <button type="button" class="dream-bubble" data-id="${safe(dream.id)}" aria-pressed="false">
       <span class="bubble-type"><img src="${dreamStar(dream)}" alt="">Мечта о городе</span>
       <div class="bubble-quote">«${safe(dream.dream)}»</div>
-      <span class="bubble-name">${safe(dreamName(dream))}${dream.type === 'city' ? ' · без привязки к месту' : ''}</span>
-      <span class="bubble-support">${supportStar(dream)} ${supportLabel(dream)}</span>
+      ${dream.editorial ? '' : `<span class="bubble-name">${safe(dreamName(dream))}${dream.type === 'city' ? ' · без привязки к месту' : ''}</span>`}
+      ${dream.editorial ? '' : `<span class="bubble-support">${supportStar(dream)} ${supportLabel(dream)}</span>`}
     </button>
   `).join('');
   for (const [index, card] of [...feed.children].entries()) {
