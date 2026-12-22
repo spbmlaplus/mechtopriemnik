@@ -1546,9 +1546,9 @@ function drawMarkers() {
       const distanceKm = point => Math.hypot((longitude - point.lng) * 55.6, (latitude - point.lat) * 111.2);
       const fromCityStars = placed.length ? Math.min(...placed.map(distanceKm)) : Infinity;
       const fromPlacedStars = placeDreams.length ? Math.min(...placeDreams.map(distanceKm)) : Infinity;
-      const score = Math.min(fromCityStars / 2, fromPlacedStars / .9);
+      const score = Math.min(fromCityStars / 2, fromPlacedStars / 1.5);
       if (!best || score > best.score) best = { lng: longitude, lat: latitude, score };
-      if (fromCityStars >= 2 && fromPlacedStars >= .9) { best = { lng: longitude, lat: latitude, score }; break; }
+      if (fromCityStars >= 2 && fromPlacedStars >= 1.5) { best = { lng: longitude, lat: latitude, score }; break; }
     }
     placed.push(best);
     bayDreamLocations.set(dream.id, [best.lng, best.lat]);
